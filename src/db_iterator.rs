@@ -13,9 +13,10 @@
 // limitations under the License.
 
 use crate::{
-    Error, ReadOptions, WriteBatch,
+    Error, ReadOptions, WideColumn, WriteBatch,
     db::{DB, DBAccess},
-    ffi,
+    ffi::{self, rocksdb_iter_columns},
+    ffi_util::borrowed_slice,
 };
 use libc::{c_char, c_uchar, size_t};
 use std::mem::ManuallyDrop;
@@ -468,6 +469,50 @@ impl<'a, D: DBAccess> DBRawIteratorWithThreadMode<'a, D> {
             Some(unsafe { (self.key_impl(), self.value_impl()) })
         } else {
             None
+        }
+    }
+
+    /// The current entry's columns, or `None` when the iterator is not valid.
+    ///
+    /// A plain value reads as one anonymous column. On a DB opened with a TTL,
+    /// every entry reads as no columns, except through a coalescing iterator. The
+    /// slice borrows the iterator, so moving the cursor while it is held does not
+    /// compile:
+    ///
+    /// ```compile_fail,E0502
+    /// use rust_rocksdb::DB;
+    ///
+    /// let db = DB::open_default("columns").unwrap();
+    /// let mut it = db.raw_iterator();
+    ///
+    /// it.seek_to_first();
+    /// let columns = it.columns().unwrap();
+    ///
+    /// it.next();
+    /// println!("{}", columns.len());
+    /// ```
+    pub fn columns(&self) -> Option<&[WideColumn<'_>]> {
+        self.valid().then(|| {
+            // SAFETY: We just checked that the iterator is valid.
+            unsafe { self.columns_impl() }
+        })
+    }
+
+    /// Returns the current entry's columns.
+    ///
+    /// # Safety
+    ///
+    /// `valid()` must return true.
+    #[inline]
+    unsafe fn columns_impl(&self) -> &[WideColumn<'_>] {
+        let mut len = 0;
+
+        // SAFETY: The array belongs to the iterator and lives until the cursor
+        // moves, which takes `&mut self`.
+        unsafe {
+            let columns = rocksdb_iter_columns(self.inner.as_ptr(), &raw mut len);
+
+            borrowed_slice(columns.cast(), len)
         }
     }
 

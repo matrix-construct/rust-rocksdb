@@ -192,3 +192,6 @@ pub fn assert_no_item<D: DBAccess>(iter: &DBRawIteratorWithThreadMode<'_, D>) {
     pretty_assertions::assert_eq!(iter.value(), None);
     pretty_assertions::assert_eq!(iter.item(), None);
 }
+
+/// A call compiles only when `T` is `Send` and `Sync`.
+pub fn assert_send_sync<T: Send + Sync>() {}

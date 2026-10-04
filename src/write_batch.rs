@@ -12,7 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::{AsColumnFamilyRef, ffi};
+use crate::{
+    AsColumnFamilyRef, Error, WideColumn,
+    ffi::{self, rocksdb_writebatch_put_entity_cf},
+};
 use libc::{c_char, c_int, c_void, size_t};
 use std::{io::IoSlice, slice};
 
@@ -326,6 +329,9 @@ impl<const TRANSACTION: bool> WriteBatchWithTransaction<TRANSACTION> {
     /// batch. Note that this does _not_ return an `Iterator` but instead will
     /// invoke the `put()`, `delete()`, and `log_data()` member functions of the
     /// provided `WriteBatchIterator` trait implementation.
+    ///
+    /// Iteration stops silently at the first entity, since the C handler has no
+    /// `PutEntityCF`.
     pub fn iterate<T: WriteBatchIterator>(&self, callbacks: &mut T) {
         let state = std::ptr::from_mut::<T>(callbacks) as *mut c_void;
         unsafe {
@@ -343,6 +349,9 @@ impl<const TRANSACTION: bool> WriteBatchWithTransaction<TRANSACTION> {
     /// column family information. Note that this does _not_ return an `Iterator` but instead will
     /// invoke the `put_cf()`, `delete_cf()`, `merge_cf()`, and `log_data()` member functions of
     /// the provided `WriteBatchIteratorCf` trait implementation.
+    ///
+    /// Iteration stops silently at the first entity, since the C handler has no
+    /// `PutEntityCF`.
     ///
     /// # Notes
     /// - For operations on the default column family ("default"), the `cf_id` parameter passed to
@@ -841,6 +850,34 @@ impl<const TRANSACTION: bool> WriteBatchWithTransaction<TRANSACTION> {
 }
 
 impl WriteBatchWithTransaction<false> {
+    /// Appends a wide-column entity.
+    ///
+    /// RocksDB sorts the columns and rejects duplicate names, leaving the batch
+    /// unchanged. A grouped write (one key across several column families) is
+    /// one call per family; if a later call fails, the earlier ones stay in the
+    /// batch. A DB opened with a TTL rejects the batch when it is written.
+    pub fn put_entity_cf<K: AsRef<[u8]>>(
+        &mut self,
+        cf: &impl AsColumnFamilyRef,
+        key: K,
+        columns: &[WideColumn<'_>],
+    ) -> Result<(), Error> {
+        let key = key.as_ref();
+
+        unsafe {
+            ffi_try!(rocksdb_writebatch_put_entity_cf(
+                self.inner,
+                cf.inner(),
+                key.as_ptr().cast(),
+                key.len(),
+                columns.as_ptr().cast(),
+                columns.len(),
+            ));
+        }
+
+        Ok(())
+    }
+
     /// Remove database entries from start key to end key.
     ///
     /// Removes the database entries in the range ["begin_key", "end_key"), i.e.,

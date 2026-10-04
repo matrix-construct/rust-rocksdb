@@ -13,13 +13,17 @@
 // limitations under the License.
 //
 
-use crate::{Error, ffi};
+use crate::{
+    Error,
+    ffi::{self, rocksdb_slice_t},
+};
 use libc::{self, c_char, c_void, size_t};
 use std::ffi::{CStr, CString};
 #[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::ptr;
+use std::slice::from_raw_parts;
 
 /// Copies `ptr` into a String, replacing invalid UTF-8 using [`String::from_utf8_lossy`], *without*
 /// freeing it. Prefer [`from_cstr_and_free`] to make leaks less likely.
@@ -63,6 +67,34 @@ pub(crate) unsafe fn bytes_from_raw<'a>(ptr: *const c_char, len: usize) -> &'a [
     }
     // SAFETY: the caller guarantees `len` readable bytes at `ptr` for `'a`.
     unsafe { std::slice::from_raw_parts(ptr.cast::<u8>(), len) }
+}
+
+/// Views `len` elements of a C array as a slice.
+///
+/// RocksDB may hand back a null or dangling pointer for an empty array, which
+/// `slice::from_raw_parts` does not accept, so a zero `len` yields `&[]`.
+///
+/// # Safety
+///
+/// For a nonzero `len`, `ptr` must point to `len` valid, aligned elements that
+/// stay alive and unmodified for all of `'a`.
+pub(crate) unsafe fn borrowed_slice<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
+    if len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller guarantees `len` valid elements at `ptr` for `'a`.
+        unsafe { from_raw_parts(ptr, len) }
+    }
+}
+
+/// Describes `bytes` as a C slice without copying them.
+///
+/// The result carries no lifetime, so it must not be used once `bytes` is gone.
+pub(crate) const fn ffi_slice(bytes: &[u8]) -> rocksdb_slice_t {
+    rocksdb_slice_t {
+        data: bytes.as_ptr().cast(),
+        size: bytes.len(),
+    }
 }
 
 /// Copies `size` bytes out of a buffer that the RocksDB C API allocated with

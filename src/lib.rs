@@ -124,6 +124,7 @@ pub mod trace;
 mod transactions;
 pub mod wal;
 pub mod wal_filter;
+mod wide_columns;
 mod write_batch;
 mod write_batch_with_index;
 mod write_buffer_manager;
@@ -195,6 +196,7 @@ pub use crate::{
     },
     wal::{OwnedWalFile, WalFile, WalFileType, WalFiles, WalReadOptions},
     wal_filter::{WalFilter, WalRecordAction},
+    wide_columns::{Entity, EntityResults, KeyOrder, WideColumn},
     write_batch::{
         WriteBatch, WriteBatchIterator, WriteBatchIteratorCf, WriteBatchWithTransaction,
     },
