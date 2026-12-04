@@ -31,7 +31,7 @@ impl Fixture {
             batch.put(&key, value);
             keys.push(key);
         }
-        db.write(&batch).unwrap();
+        db.write(&mut batch).unwrap();
         db.flush().unwrap();
 
         for key in &keys {

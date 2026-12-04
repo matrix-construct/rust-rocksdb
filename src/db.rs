@@ -1048,7 +1048,11 @@ impl<T: ThreadMode> DBWithThreadMode<T> {
         DEFAULT_WRITE_OPTS.with(|opts| self.delete_range_cf_opt(cf, from, to, opts))
     }
 
-    pub fn write_opt(&self, batch: &WriteBatch, writeopts: &WriteOptions) -> Result<(), Error> {
+    /// Writes `batch` atomically.
+    ///
+    /// The batch is borrowed mutably because RocksDB records the write's sequence
+    /// number in it.
+    pub fn write_opt(&self, batch: &mut WriteBatch, writeopts: &WriteOptions) -> Result<(), Error> {
         unsafe {
             ffi_try!(ffi::rocksdb_write(
                 self.inner.inner(),
@@ -1059,23 +1063,26 @@ impl<T: ThreadMode> DBWithThreadMode<T> {
         Ok(())
     }
 
-    pub fn write(&self, batch: &WriteBatch) -> Result<(), Error> {
+    pub fn write(&self, batch: &mut WriteBatch) -> Result<(), Error> {
         DEFAULT_WRITE_OPTS.with(|opts| self.write_opt(batch, opts))
     }
 
-    pub fn write_without_wal(&self, batch: &WriteBatch) -> Result<(), Error> {
+    pub fn write_without_wal(&self, batch: &mut WriteBatch) -> Result<(), Error> {
         let mut wo = WriteOptions::new();
         wo.disable_wal(true);
         self.write_opt(batch, &wo)
     }
 
-    pub fn write_wbwi(&self, wbwi: &WriteBatchWithIndex) -> Result<(), Error> {
+    pub fn write_wbwi(&self, wbwi: &mut WriteBatchWithIndex) -> Result<(), Error> {
         DEFAULT_WRITE_OPTS.with(|opts| self.write_wbwi_opt(wbwi, opts))
     }
 
+    /// Writes the batch underlying `wbwi` atomically.
+    ///
+    /// Borrowed mutably as [`Self::write_opt`] is.
     pub fn write_wbwi_opt(
         &self,
-        wbwi: &WriteBatchWithIndex,
+        wbwi: &mut WriteBatchWithIndex,
         writeopts: &WriteOptions,
     ) -> Result<(), Error> {
         unsafe {

@@ -106,7 +106,7 @@ pub type WriteBatch = WriteBatchWithTransaction<false>;
 ///     // delete_range is supported when use without transaction
 ///     batch.delete_range(b"key2", b"key3");
 ///
-///     db.write(&batch); // Atomically commits the batch
+///     db.write(&mut batch); // Atomically commits the batch
 /// }
 /// let _ = DB::destroy(&Options::default(), path);
 /// ```
@@ -766,3 +766,9 @@ impl<const TRANSACTION: bool> Drop for WriteBatchWithTransaction<TRANSACTION> {
 }
 
 unsafe impl<const TRANSACTION: bool> Send for WriteBatchWithTransaction<TRANSACTION> {}
+
+// SAFETY: every `&self` method reaches only const methods of RocksDB's `WriteBatch`
+// (`Count`, `Data`, `GetDataSize`, `Iterate`), which its header lets threads call
+// concurrently without synchronization. The writes, which record a sequence number in
+// the batch, take it by `&mut`.
+unsafe impl<const TRANSACTION: bool> Sync for WriteBatchWithTransaction<TRANSACTION> {}
