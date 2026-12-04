@@ -79,7 +79,7 @@ fn write_batch_vectored_operations_copy_and_apply_parts() {
         )
         .unwrap();
 
-    db.write(&batch).unwrap();
+    db.write(&mut batch).unwrap();
 
     assert_eq!(db.get(b"put-key").unwrap().unwrap(), b"put-value");
     assert_eq!(db.get(vec![b'h'; 17]).unwrap().unwrap(), b"heap-value");
@@ -135,7 +135,7 @@ fn write_batch_cf_vectored_operations_apply_parts() {
         )
         .unwrap();
 
-    db.write(&batch).unwrap();
+    db.write(&mut batch).unwrap();
 
     assert_eq!(db.get_cf(&cf, b"put-key").unwrap().unwrap(), b"put-value");
     assert_eq!(

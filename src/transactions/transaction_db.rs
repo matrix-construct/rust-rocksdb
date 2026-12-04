@@ -833,13 +833,13 @@ impl<T: ThreadMode> TransactionDB<T> {
         Ok(())
     }
 
-    pub fn write(&self, batch: &WriteBatchWithTransaction<true>) -> Result<(), Error> {
+    pub fn write(&self, batch: &mut WriteBatchWithTransaction<true>) -> Result<(), Error> {
         DEFAULT_WRITE_OPTS.with(|opts| self.write_opt(batch, opts))
     }
 
     pub fn write_opt(
         &self,
-        batch: &WriteBatchWithTransaction<true>,
+        batch: &mut WriteBatchWithTransaction<true>,
         writeopts: &WriteOptions,
     ) -> Result<(), Error> {
         unsafe {

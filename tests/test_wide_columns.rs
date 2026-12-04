@@ -399,7 +399,7 @@ fn write(db: &DB, fill: impl FnOnce(&mut WriteBatch)) -> Result<(), Error> {
     let mut batch = WriteBatch::default();
 
     fill(&mut batch);
-    db.write(&batch)
+    db.write(&mut batch)
 }
 
 fn read_options(configure: impl FnOnce(&mut ReadOptions)) -> ReadOptions {
