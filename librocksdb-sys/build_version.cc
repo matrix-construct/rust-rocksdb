@@ -8,17 +8,17 @@
 
 // The build script may replace these values with real values based
 // on whether or not GIT is available and the platform settings
-static const std::string rocksdb_build_git_sha = "eb79ddeff0ea32ebb8f8b69dd1df95c557328e85";
-static const std::string rocksdb_build_git_tag = "rocksdb_build_git_tag:v11.8.1";
+static const std::string rocksdb_build_git_sha = "9f250aed8d98e1af8bbe9754c9f7b902e532fae9";
+static const std::string rocksdb_build_git_tag = "rocksdb_build_git_tag:v11.14.0";
 #define HAS_GIT_CHANGES 0
 #if HAS_GIT_CHANGES == 0
 // If HAS_GIT_CHANGES is 0, the GIT date is used.
 // Use the time the branch/tag was last modified
-static const std::string rocksdb_build_date = "rocksdb_build_date:2026-08-04 15:22:01";
+static const std::string rocksdb_build_date = "rocksdb_build_date:2026-11-05 19:37:29";
 #else
 // If HAS_GIT_CHANGES is > 0, the branch/tag has modifications.
 // Use the time the build was created.
-static const std::string rocksdb_build_date = "rocksdb_build_date:2026-08-04 15:22:01";
+static const std::string rocksdb_build_date = "rocksdb_build_date:2026-11-05 19:37:29";
 #endif
 
 std::unordered_map<std::string, ROCKSDB_NAMESPACE::RegistrarFunc> ROCKSDB_NAMESPACE::ObjectRegistry::builtins_ = {};
