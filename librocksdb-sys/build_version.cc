@@ -8,7 +8,7 @@
 
 // The build script may replace these values with real values based
 // on whether or not GIT is available and the platform settings
-static const std::string rocksdb_build_git_sha = "9f250aed8d98e1af8bbe9754c9f7b902e532fae9";
+static const std::string rocksdb_build_git_sha = "f7f884feff406a7258f061a65572153bcdb8b76d";
 static const std::string rocksdb_build_git_tag = "rocksdb_build_git_tag:v11.14.0";
 #define HAS_GIT_CHANGES 0
 #if HAS_GIT_CHANGES == 0
